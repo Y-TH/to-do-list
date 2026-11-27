@@ -1,0 +1,144 @@
+openapi: 3.1.0
+
+info:
+  title: Todo API
+  description: API REST de gestion de tâches
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000
+
+tags:
+  - name: Todos
+    description: Gestion des tâches
+
+paths:
+
+  /todos:
+
+    get:
+      tags:
+        - Todos
+      summary: Récupérer toutes les tâches
+      responses:
+        "200":
+          description: Liste des tâches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Todo"
+
+    post:
+      tags:
+        - Todos
+      summary: Créer une tâche
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TodoCreate"
+      responses:
+        "201":
+          description: Tâche créée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Todo"
+
+  /todos/{todo_id}:
+
+    parameters:
+      - name: todo_id
+        in: path
+        required: true
+        schema:
+          type: integer
+
+    get:
+      tags:
+        - Todos
+      summary: Récupérer une tâche
+      responses:
+        "200":
+          description: Tâche trouvée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Todo"
+        "404":
+          description: Tâche introuvable
+
+    patch:
+      tags:
+        - Todos
+      summary: Modifier une tâche
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TodoUpdate"
+      responses:
+        "200":
+          description: Tâche modifiée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Todo"
+        "404":
+          description: Tâche introuvable
+
+    delete:
+      tags:
+        - Todos
+      summary: Supprimer une tâche
+      responses:
+        "204":
+          description: Tâche supprimée
+        "404":
+          description: Tâche introuvable
+
+components:
+
+  schemas:
+
+    Todo:
+      type: object
+      required:
+        - id
+        - title
+        - completed
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Faire les courses
+        completed:
+          type: boolean
+          example: false
+
+    TodoCreate:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Reviser les cours
+
+    TodoUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Reviser les tds
+        completed:
+          type: boolean
+          example: true
