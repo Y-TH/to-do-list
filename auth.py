@@ -8,7 +8,7 @@ import time
 
 import httpx
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt.algorithms import RSAAlgorithm
 from pydantic import BaseModel
@@ -71,14 +71,7 @@ def _unauthorized(detail: str) -> HTTPException:
     )
 
 
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> CurrentUser:
-    if credentials is None:
-        raise _unauthorized("Missing bearer token")
-
-    token = credentials.credentials
-
+def _verify(token: str) -> CurrentUser:
     try:
         header = jwt.get_unverified_header(token)
         signing_key = _get_signing_key(header.get("kid"))
@@ -108,3 +101,24 @@ def get_current_user(
         email=payload.get("email"),
         role=payload.get("role", "user"),
     )
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> CurrentUser:
+    if credentials is None:
+        raise _unauthorized("Missing bearer token")
+
+    return _verify(credentials.credentials)
+
+
+def get_current_user_from_query(
+    access_token: str | None = Query(default=None),
+) -> CurrentUser:
+    # EventSource (le client SSE du navigateur) ne peut pas poser de
+    # header Authorization, donc le jeton passe par la query string pour
+    # cette route-là. Ça finit dans les logs/l'historique : jetons courts.
+    if access_token is None:
+        raise _unauthorized("Missing access_token")
+
+    return _verify(access_token)

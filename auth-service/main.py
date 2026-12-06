@@ -70,8 +70,11 @@ def callback(code: str, state: str):
 def dev_login(as_: str = Query(alias="as", description="N'importe quel nom, ex: ana")):
     """
     Connexion factice pour dev, pas besoin de Google.
-    À retirer (ou protéger) avant de déployer ça ailleurs que sur mon laptop.
+    Coupée via ENABLE_DEV_LOGIN=false une fois /login opérationnel.
     """
+    if not config.ENABLE_DEV_LOGIN:
+        raise HTTPException(status_code=404)
+
     user = db.get_or_create_dev_user(as_)
     token = jwt_utils.create_access_token(user["id"], user["email"], user["role"])
 

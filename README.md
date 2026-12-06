@@ -68,6 +68,7 @@ Une tâche ressemble maintenant à ça :
 | POST | `/todos` | Crée une tâche pour l'utilisateur courant |
 | PATCH | `/todos/{id}` | Modifie une tâche, si elle lui appartient |
 | DELETE | `/todos/{id}` | Supprime une tâche, si elle lui appartient |
+| GET | `/todos/events` | Flux SSE des events de ses propres tâches |
 
 Toutes les routes `/todos` exigent désormais un en-tête
 `Authorization: Bearer <jeton>` :
@@ -103,6 +104,26 @@ Modèle simple, qui mélange deux approches vues en cours :
   d'authentification (colonne `role` de sa table `users`), pas d'un
   paramètre de la requête.
 
+### Flux d'événements (SSE)
+
+`GET /todos/events` reste ouvert et pousse un événement à chaque
+`task.created`, `task.updated` ou `task.deleted` sur les tâches de
+l'utilisateur. `EventSource` (l'API du navigateur pour le SSE) ne peut
+pas poser de header, donc ici le jeton passe en query string :
+
+```bash
+curl -N "http://localhost:8000/todos/events?access_token=$TOKEN"
+```
+
+Puis, dans un autre terminal, crée/modifie/supprime une tâche avec ce
+même jeton : l'événement correspondant doit apparaître dans le flux.
+Le jeton en query string finit dans les logs/l'historique — acceptable
+ici vu sa courte durée de vie (15 min), mais à garder en tête.
+
+Limite connue : en cas de coupure, rien n'est rejoué (pas de buffer
+d'événements côté serveur) — le client doit recharger `GET /todos`
+pour rattraper l'état, puis se réabonner.
+
 ## Les fichiers
 
 - `main.py` : crée l'application et initialise la base au démarrage
@@ -110,5 +131,6 @@ Modèle simple, qui mélange deux approches vues en cours :
 - `auth.py` : vérifie le JWT (signature via la JWKS du service d'auth, `iss`, `aud`, `exp`)
 - `config.py` : où trouver le service d'authentification
 - `db.py` : les requêtes SQLite, filtrées par `user_id`
+- `events.py` : pub/sub en mémoire pour le flux `/todos/events`
 - `openapi.yaml` : la spécification de l'API, aussi servie sur `/openapi.yaml`
 - `auth-service/` : le second service, voir son propre README
