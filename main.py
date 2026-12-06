@@ -8,8 +8,12 @@ from api import router
 
 app = FastAPI(
     title="Todo API",
-    description="REST API for managing todos",
-    version="1.0.0",
+    description=(
+        "REST API for managing todos. Every route requires a JWT "
+        "issued by the auth service; a todo belongs to the user "
+        "named in that token."
+    ),
+    version="2.0.0",
     docs_url="/docs",
     redoc_url="/redoc"
 )

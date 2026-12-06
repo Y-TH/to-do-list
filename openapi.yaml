@@ -2,8 +2,8 @@ openapi: 3.1.0
 
 info:
   title: Todo API
-  description: API REST de gestion de tâches
-  version: 1.0.0
+  description: API REST de gestion de tâches, protégée par un JWT émis par le service d'authentification
+  version: 2.0.0
 
 servers:
   - url: http://localhost:8000
@@ -12,6 +12,9 @@ tags:
   - name: Todos
     description: Gestion des tâches
 
+security:
+  - bearerAuth: []
+
 paths:
 
   /todos:
@@ -19,7 +22,15 @@ paths:
     get:
       tags:
         - Todos
-      summary: Récupérer toutes les tâches
+      summary: Récupérer les tâches de l'utilisateur courant
+      parameters:
+        - name: all
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Réservé aux admins ; ignoré pour les autres utilisateurs.
       responses:
         "200":
           description: Liste des tâches
@@ -29,11 +40,13 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Todo"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
     post:
       tags:
         - Todos
-      summary: Créer une tâche
+      summary: Créer une tâche pour l'utilisateur courant
       requestBody:
         required: true
         content:
@@ -47,6 +60,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Todo"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /todos/{todo_id}:
 
@@ -60,7 +75,7 @@ paths:
     get:
       tags:
         - Todos
-      summary: Récupérer une tâche
+      summary: Récupérer une tâche (la sienne, ou n'importe laquelle pour un admin)
       responses:
         "200":
           description: Tâche trouvée
@@ -68,8 +83,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Todo"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          description: Tâche introuvable
+          description: Tâche introuvable, ou appartenant à quelqu'un d'autre
 
     patch:
       tags:
@@ -88,8 +105,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Todo"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          description: Tâche introuvable
+          description: Tâche introuvable, ou appartenant à quelqu'un d'autre
 
     delete:
       tags:
@@ -98,10 +117,23 @@ paths:
       responses:
         "204":
           description: Tâche supprimée
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          description: Tâche introuvable
+          description: Tâche introuvable, ou appartenant à quelqu'un d'autre
 
 components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton émis par le service d'authentification (voir /dev-login ou /login sur celui-ci)
+
+  responses:
+    Unauthorized:
+      description: Jeton manquant, invalide ou expiré
 
   schemas:
 
@@ -111,6 +143,7 @@ components:
         - id
         - title
         - completed
+        - user_id
       properties:
         id:
           type: integer
@@ -121,6 +154,10 @@ components:
         completed:
           type: boolean
           example: false
+        user_id:
+          type: string
+          description: L'identifiant (sub) de l'utilisateur propriétaire, tiré du jeton
+          example: "1"
 
     TodoCreate:
       type: object
